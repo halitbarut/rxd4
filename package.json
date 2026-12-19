@@ -1,7 +1,7 @@
 {
-  "name": "satranc-analiz",
+  "name": "rxd4",
   "version": "1.0.0",
-  "description": "Tarayıcıda çalışan Stockfish destekli satranç oyun analizi",
+  "description": "Rxd4!! — in-browser chess game analysis with Stockfish 19 (brilliant/great move classification, notes, statistics; English & Türkçe)",
   "scripts": {
     "start": "python3 server.py",
     "test": "node tests/i18n.test.mjs && node tests/openings.test.mjs && node tests/analysis.test.mjs && node tests/e2e.test.mjs",
@@ -16,5 +16,10 @@
     "coi-serviceworker": "^0.1.7",
     "stockfish": "^19.0.2"
   },
-  "private": true
+  "private": true,
+  "homepage": "https://halitbarut.com.tr/rxd4/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/halitbarut/rxd4.git"
+  }
 }

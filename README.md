@@ -1,12 +1,26 @@
-# ♞ Chess Analysis · Satranç Analiz
+<div align="center">
+
+# ♞ Rxd4!!
+
+**Free chess game analysis in your browser · Tarayıcıda ücretsiz satranç oyun analizi**
+
+Stockfish 19 · brilliant `!!` & great `!` moves · notes · statistics · English & Türkçe
+
+### [▶ Try it now / Hemen dene — halitbarut.com.tr/rxd4](https://halitbarut.com.tr/rxd4/)
+
+<img src="docs/demo.gif" alt="Stepping through Morphy's Opera Game in Rxd4!!: brilliant-move badges, evaluation bar and move list" width="900">
 
 **[English](#english) · [Türkçe](#türkçe)**
 
-**▶ Try it now / Hemen dene: <https://halitbarut.com.tr/satranc-analiz/>**
+</div>
 
 ---
 
 ## English
+
+> **Why "Rxd4!!"?** It is the move from *Kasparov's Immortal* — Kasparov vs Topalov, Wijk aan Zee 1999 — where
+> 24.Rxd4!! sacrifices a rook to launch one of the most famous combinations ever played. Finding moves like that is
+> exactly what this app is for.
 
 Free, in-browser chess game analysis powered by Stockfish 19. Paste a PGN or import your games with your
 chess.com / lichess username; every move is evaluated and classified — brilliant `!!` and great `!` moves included.
@@ -14,6 +28,19 @@ The interface is available in **English and Turkish** (switch with the `TR` / `E
 
 No installation: it runs on Windows, macOS, Linux, Android and iOS. Everything happens in your browser — the engine runs
 locally, and your games and notes stay in the browser's own storage (IndexedDB). Nothing is sent to a server.
+
+### Screenshots
+
+| Game review | Mistake with the better move |
+|---|---|
+| ![Analysis screen showing 13.Rxd7 classified as brilliant, with accuracy for both players and the classification table](docs/screenshots/analysis-en.png) | ![A mistake (9...b5) with an arrow showing the better move and the annotated move list](docs/screenshots/moves-en.png) |
+| **My Games** | **Statistics** |
+| ![Game library with results, openings and accuracy for both sides](docs/screenshots/library-en.png) | ![Statistics: W/D/L summary, accuracy trend and move classification breakdown](docs/screenshots/stats-en.png) |
+
+<details><summary>Adding games: PGN or chess.com / lichess username</summary>
+
+![Add game dialog: fetch games from chess.com or lichess by username, or paste a PGN](docs/screenshots/import-en.png)
+</details>
 
 ### Features
 
@@ -96,12 +123,22 @@ This project is not affiliated with chess.com or lichess.org; it only fetches ga
 
 ## Türkçe
 
+> **Neden "Rxd4!!"?** *Kasparov'un ölümsüz oyunu* olarak anılan Kasparov – Topalov (Wijk aan Zee 1999) maçındaki
+> 24.Rxd4!! hamlesi: Kasparov bir kale feda ederek tarihin en ünlü kombinasyonlarından birini başlatır. Bu uygulama da
+> tam olarak böyle hamleleri bulmak için var.
+
 Tarayıcıda çalışan, Stockfish 19 destekli ücretsiz satranç oyun analizi. PGN'ini yapıştır ya da chess.com / lichess
 kullanıcı adınla oyunlarını çek; her hamlen değerlendirilsin, `!!` ve `!` dahil sınıflandırılsın.
 Arayüz **Türkçe ve İngilizce** kullanılabilir (`TR` / `EN` düğmesiyle ya da ⚙ Ayarlar'dan değiştir).
 
 Kurulum yok: Windows, macOS, Linux, Android ve iOS'ta çalışır. Her şey senin tarayıcında olur: motor yerelde çalışır,
 oyunların ve notların tarayıcının kendi deposunda (IndexedDB) kalır, hiçbir sunucuya gönderilmez.
+
+### Ekran görüntüleri
+
+| Oyun incelemesi | Oyunlarım | İstatistikler |
+|---|---|---|
+| ![Analiz ekranı: 13.Rxd7 muhteşem hamle olarak işaretli, iki oyuncunun isabeti ve sınıflandırma tablosu](docs/screenshots/analysis-tr.png) | ![Oyun kütüphanesi: sonuçlar, açılışlar ve iki tarafın isabeti](docs/screenshots/library-tr.png) | ![İstatistikler: G/B/M özeti, isabet trendi ve hamle sınıflandırma dağılımı](docs/screenshots/stats-tr.png) |
 
 ### Özellikler
 

@@ -390,6 +390,9 @@ function renderLibrary() {
       if (['W', 'L', 'D'].includes(f)) return resultFor(g) === f;
       return true;
     });
+    const all = store.getAll();
+    const sub = document.querySelector('.page-head .sub');
+    if (sub) sub.textContent = t('lib.sub', { n: all.length, a: all.filter(g => g.analysis).length });
     if (!shown.length) { list.innerHTML = `<div class="empty"><p>${t('lib.noMatch')}</p></div>`; return; }
     list.innerHTML = shown.map(gameCard).join('');
   };

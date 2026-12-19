@@ -3,7 +3,7 @@
 
 const DICT = {
   tr: {
-    'app.name': 'Satranç Analiz',
+    'app.name': 'Rxd4!!', 'app.tagline': 'Satranç oyun analizi', 'app.title': 'Rxd4!! — Satranç oyun analizi',
     'nav.games': 'Oyunlarım', 'nav.analysis': 'Analiz', 'nav.stats': 'İstatistikler',
     'btn.addGame': '＋ Oyun Ekle', 'btn.settings': 'Ayarlar', 'btn.cancel': 'Vazgeç', 'btn.close': 'Kapat', 'btn.save': 'Kaydet',
     'lang.toggle': 'EN', 'lang.toggleTitle': 'Switch to English',
@@ -99,7 +99,7 @@ const DICT = {
   },
 
   en: {
-    'app.name': 'Chess Analysis',
+    'app.name': 'Rxd4!!', 'app.tagline': 'Chess game analysis', 'app.title': 'Rxd4!! — Chess game analysis',
     'nav.games': 'My Games', 'nav.analysis': 'Analysis', 'nav.stats': 'Statistics',
     'btn.addGame': '＋ Add Game', 'btn.settings': 'Settings', 'btn.cancel': 'Cancel', 'btn.close': 'Close', 'btn.save': 'Save',
     'lang.toggle': 'TR', 'lang.toggleTitle': "Türkçe'ye geç",
@@ -245,5 +245,5 @@ export function applyStatic(root = document) {
   root.querySelectorAll('[data-i18n-n]').forEach(el => { el.textContent = t('imp.lastN', { n: el.dataset.i18nN }); });
   root.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', t(el.dataset.i18nTitle)); });
-  if (typeof document !== 'undefined') { document.documentElement.lang = lang; document.title = t('app.name'); }
+  if (typeof document !== 'undefined') { document.documentElement.lang = lang; document.title = t('app.title'); }
 }

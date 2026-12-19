@@ -1,4 +1,4 @@
-# Satranç Analiz — module contract
+# Rxd4!! — module contract
 
 Static browser app (no build step, no server code). Plain ES modules, served by any static
 HTTP server from this folder. UI language: **Turkish**. All modules live in `js/`, styles in `css/`.

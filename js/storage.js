@@ -1,4 +1,5 @@
 // Kalıcı depolama: oyunlar IndexedDB'de, ayarlar localStorage'da.
+// Eski adı korunur: değiştirmek, kullanıcıların kayıtlı oyunlarını görünmez yapar.
 const DB_NAME = 'satranc-analiz';
 const STORE = 'games';
 let dbPromise = null;

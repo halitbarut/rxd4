@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Satranç Analiz için yerel sunucu (yalnızca Python standart kütüphanesi).
+"""Rxd4!! için yerel sunucu / local server (yalnızca Python standart kütüphanesi).
 
 - Çok çekirdekli Stockfish için gereken izolasyon başlıklarını (COOP/COEP) gönderir.
 - Önbelleği kapatır; böylece güncellemeden sonra eski dosyalar çalışmaz.
@@ -38,7 +38,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == '__main__':
     url = f'http://127.0.0.1:{PORT}'
     with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as httpd:
-        print(f'Satranç Analiz çalışıyor: {url}  (kapatmak için Ctrl+C)')
+        print(f'Rxd4!! çalışıyor / running: {url}  (Ctrl+C)')
         if '--no-browser' not in sys.argv:
             webbrowser.open(url)
         try:
