@@ -1,0 +1,12 @@
+[Event "Endgame Study"]
+[Site "Chess.com"]
+[Date "2026.12.18"]
+[Round "-"]
+[White "rakip_23"]
+[Black "halit66"]
+[Result "0-1"]
+[SetUp "1"]
+[FEN "8/8/8/8/8/5k2/4r3/6K1 b - - 0 1"]
+[Termination "halit66 won by checkmate"]
+
+1... Ra2 2. Kh1 Kg3 3. Kg1 Ra1# 0-1

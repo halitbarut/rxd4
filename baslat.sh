@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Linux / macOS
+cd "$(dirname "$0")"
+exec python3 server.py "$@"
