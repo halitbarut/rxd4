@@ -3,7 +3,7 @@
 Tarayıcıda çalışan, Stockfish 19 destekli satranç oyun analizi. PGN'ini yapıştır ya da chess.com / lichess
 kullanıcı adınla oyunlarını çek; her hamlen değerlendirilsin, `!!` ve `!` dahil sınıflandırılsın.
 
-**▶ Hemen dene: <https://halitbarut.github.io/satranc-analiz/>** — kurulum yok, Windows, macOS, Linux, Android ve iOS'ta çalışır.
+**▶ Hemen dene: <https://halitbarut.com.tr/satranc-analiz/>** — kurulum yok, Windows, macOS, Linux, Android ve iOS'ta çalışır.
 
 Her şey senin tarayıcında olur: motor yerelde çalışır, oyunların ve notların tarayıcının kendi deposunda (IndexedDB) kalır, hiçbir sunucuya gönderilmez.
 
