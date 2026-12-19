@@ -258,3 +258,6 @@ kbd { background: var(--panel-3); border: 1px solid var(--border); border-bottom
 .fetch-status { font-size: 13px; min-height: 18px; }
 .or-sep { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .6px; }
 .or-sep::before, .or-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* Dil düğmesi */
+.btn-lang { font-size: 13px; font-weight: 800; letter-spacing: .5px; }

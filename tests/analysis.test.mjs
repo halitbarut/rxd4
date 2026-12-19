@@ -146,7 +146,7 @@ function createNodeStockfishAdapter() {
   };
 }
 
-function runUnitTests() {
+async function runUnitTests() {
   // Engine export smoke check (no Worker instantiated)
   assert.equal(typeof Engine, 'function');
 
@@ -156,7 +156,10 @@ function runUnitTests() {
     'book', 'inaccuracy', 'mistake', 'miss', 'blunder', 'forced',
   ];
   assert.deepEqual(CLASSES.map((c) => c.key), expectedKeys);
-  assert.equal(CLASS_MAP.brilliant.label, 'Muhteşem');
+  // Etiketler seçili dile göre gelir
+  const { setLang } = await import('../js/i18n.js');
+  setLang('tr'); assert.equal(CLASS_MAP.brilliant.label, 'Muhteşem'); assert.equal(CLASS_MAP.blunder.label, 'Büyük Hata');
+  setLang('en'); assert.equal(CLASS_MAP.brilliant.label, 'Brilliant'); assert.equal(CLASS_MAP.blunder.label, 'Blunder');
   assert.equal(CLASS_MAP.blunder.symbol, '??');
   assert.equal(CLASS_MAP.forced.symbol, '□');
 
@@ -311,7 +314,7 @@ function printGameReport(title, result) {
   console.log(`Counts B: ${nonZeroB}`);
 }
 
-runUnitTests();
+await runUnitTests();
 
 const engine = createNodeStockfishAdapter();
 try {

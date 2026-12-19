@@ -190,7 +190,7 @@ export class Engine {
       const t = setTimeout(() => {
         const i = this._readyWaiters.indexOf(done);
         if (i >= 0) this._readyWaiters.splice(i, 1);
-        reject(Object.assign(new Error('Motor yanıt vermiyor'), { timeout: true }));
+        reject(Object.assign(new Error('Engine not responding'), { timeout: true }));
       }, timeoutMs);
       const done = () => { clearTimeout(t); resolve(); };
       this._readyWaiters.push(done);
@@ -246,7 +246,7 @@ export class Engine {
           hard = setTimeout(() => {
             if (this._activeSearch !== search) return;
             this._hardRestart();
-            reject(Object.assign(new Error('Motor zaman aşımı'), { timeout: true }));
+            reject(Object.assign(new Error('Engine timeout'), { timeout: true }));
           }, softMs + 5000);
           this._worker.postMessage(`go depth ${depth}`);
         });

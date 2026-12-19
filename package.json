@@ -4,7 +4,7 @@
   "description": "Tarayıcıda çalışan Stockfish destekli satranç oyun analizi",
   "scripts": {
     "start": "python3 server.py",
-    "test": "node tests/openings.test.mjs && node tests/analysis.test.mjs && node tests/e2e.test.mjs",
+    "test": "node tests/i18n.test.mjs && node tests/openings.test.mjs && node tests/analysis.test.mjs && node tests/e2e.test.mjs",
     "test:calibration": "node tests/calibration.test.mjs"
   },
   "author": "",

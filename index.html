@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Satranç Analiz</title>
+  <title>Chess Analysis</title>
+  <meta name="description" content="Free in-browser chess game analysis with Stockfish 19 — brilliant (!!) and great (!) moves, notes, statistics. Türkçe / English.">
   <script src="coi-serviceworker.js"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
   <link rel="stylesheet" href="css/vendor/chessground.base.css">
@@ -14,92 +15,99 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#/oyunlar"><span class="brand-icon">♞</span><span>Satranç Analiz</span></a>
+    <a class="brand" href="#/oyunlar"><span class="brand-icon">♞</span><span data-i18n="app.name">Chess Analysis</span></a>
     <nav class="nav">
-      <a href="#/oyunlar" data-nav="oyunlar">Oyunlarım</a>
-      <a href="#/analiz" data-nav="analiz">Analiz</a>
-      <a href="#/istatistik" data-nav="istatistik">İstatistikler</a>
+      <a href="#/oyunlar" data-nav="oyunlar" data-i18n="nav.games">My Games</a>
+      <a href="#/analiz" data-nav="analiz" data-i18n="nav.analysis">Analysis</a>
+      <a href="#/istatistik" data-nav="istatistik" data-i18n="nav.stats">Statistics</a>
     </nav>
     <div class="topbar-actions">
-      <button class="btn btn-primary" id="btn-import">＋ Oyun Ekle</button>
-      <button class="btn btn-icon" id="btn-settings" title="Ayarlar" aria-label="Ayarlar">⚙</button>
+      <button class="btn btn-primary" id="btn-import" data-i18n="btn.addGame">＋ Add Game</button>
+      <button class="btn btn-icon btn-lang" id="btn-lang" data-i18n="lang.toggle" data-i18n-title="lang.toggleTitle">TR</button>
+      <button class="btn btn-icon" id="btn-settings" data-i18n-title="btn.settings" title="Settings" aria-label="Settings">⚙</button>
     </div>
   </header>
 
   <main id="view"></main>
 
-  <!-- PGN yükleme penceresi -->
+  <!-- Oyun ekleme penceresi / Add-game dialog -->
   <dialog id="dlg-import" class="dialog">
     <form method="dialog" class="dialog-body" id="form-import">
-      <h2>Oyun Ekle</h2>
+      <h2 data-i18n="imp.title">Add Game</h2>
       <div class="fetch-box">
-        <div class="fetch-title">🌐 Hesabından çek</div>
+        <div class="fetch-title" data-i18n="imp.fetchTitle"></div>
         <div class="row gap wrap">
           <select id="fetch-site" class="input">
             <option value="chesscom">chess.com</option>
             <option value="lichess">lichess.org</option>
           </select>
-          <input id="fetch-user" class="input" placeholder="kullanıcı adı" autocomplete="off" spellcheck="false" style="flex:1;min-width:140px">
+          <input id="fetch-user" class="input" data-i18n-ph="imp.username" autocomplete="off" spellcheck="false" style="flex:1;min-width:140px">
           <select id="fetch-max" class="input">
-            <option value="10">Son 10</option>
-            <option value="25" selected>Son 25</option>
-            <option value="50">Son 50</option>
+            <option value="10" data-i18n-n="10"></option>
+            <option value="25" data-i18n-n="25" selected></option>
+            <option value="50" data-i18n-n="50"></option>
           </select>
-          <button class="btn btn-primary" id="fetch-btn" type="button">Getir</button>
+          <button class="btn btn-primary" id="fetch-btn" type="button" data-i18n="imp.fetch"></button>
         </div>
         <div class="muted fetch-status" id="fetch-status"></div>
       </div>
-      <div class="or-sep"><span>veya PGN yapıştır</span></div>
-      <p class="muted">Oyununun PGN notasyonunu yapıştır veya bir <code>.pgn</code> dosyası seç. Birden fazla oyun içeren dosyalar da desteklenir.</p>
+      <div class="or-sep"><span data-i18n="imp.or"></span></div>
+      <p class="muted" data-i18n-html="imp.desc"></p>
       <div class="dropzone" id="dropzone">
-        <textarea id="pgn-input" placeholder='[Event "Live Chess"]&#10;[White "ben"]&#10;[Black "rakip"]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4 ...' spellcheck="false"></textarea>
-        <div class="dropzone-hint">Dosyayı buraya sürükleyip bırakabilirsin</div>
+        <textarea id="pgn-input" placeholder='[Event "Live Chess"]&#10;[White "me"]&#10;[Black "opponent"]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bc4 ...' spellcheck="false"></textarea>
+        <div class="dropzone-hint" data-i18n="imp.drop"></div>
       </div>
       <div class="row gap wrap">
-        <label class="file-btn btn">📂 Dosya seç<input type="file" id="pgn-file" accept=".pgn,.txt" multiple hidden></label>
-        <label class="field">Ben
+        <label class="file-btn btn"><span data-i18n="imp.chooseFile"></span><input type="file" id="pgn-file" accept=".pgn,.txt" multiple hidden></label>
+        <label class="field"><span data-i18n="imp.me"></span>
           <select id="import-color">
-            <option value="auto">Otomatik (kullanıcı adına göre)</option>
-            <option value="w">Beyaz</option>
-            <option value="b">Siyah</option>
+            <option value="auto" data-i18n="imp.auto"></option>
+            <option value="w" data-i18n="color.white"></option>
+            <option value="b" data-i18n="color.black"></option>
           </select>
         </label>
-        <label class="check"><input type="checkbox" id="import-analyze" checked> Hemen analiz et</label>
+        <label class="check"><input type="checkbox" id="import-analyze" checked> <span data-i18n="imp.analyzeNow"></span></label>
       </div>
       <div class="error" id="import-error" hidden></div>
       <div class="dialog-actions">
-        <button class="btn" value="cancel" formnovalidate>Vazgeç</button>
-        <button class="btn btn-primary" id="import-submit" value="ok">Yükle</button>
+        <button class="btn" value="cancel" formnovalidate data-i18n="btn.cancel"></button>
+        <button class="btn btn-primary" id="import-submit" value="ok" data-i18n="imp.submit"></button>
       </div>
     </form>
   </dialog>
 
-  <!-- Ayarlar -->
+  <!-- Ayarlar / Settings -->
   <dialog id="dlg-settings" class="dialog">
     <form method="dialog" class="dialog-body">
-      <h2>Ayarlar</h2>
-      <label class="field block">Kullanıcı adın <span class="muted">(oyunlarda hangi tarafta olduğunu bulmak için; virgülle birden fazla)</span>
-        <input type="text" id="set-username" placeholder="ör. halit, halit66">
-      </label>
-      <label class="field block">Analiz derinliği
-        <select id="set-depth">
-          <option value="10">Hızlı (derinlik 10)</option>
-          <option value="14">Normal (derinlik 14)</option>
-          <option value="18">Derin (derinlik 18 — yavaş)</option>
+      <h2 data-i18n="set.title"></h2>
+      <label class="field block"><span data-i18n="set.language"></span>
+        <select id="set-lang">
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
         </select>
       </label>
-      <label class="field block">Motor
+      <label class="field block"><span><span data-i18n="set.username"></span> <span class="muted" data-i18n="set.usernameHint"></span></span>
+        <input type="text" id="set-username" data-i18n-ph="set.usernamePh">
+      </label>
+      <label class="field block"><span data-i18n="set.depth"></span>
+        <select id="set-depth">
+          <option value="10" data-i18n="set.depthFast"></option>
+          <option value="14" data-i18n="set.depthNormal"></option>
+          <option value="18" data-i18n="set.depthDeep"></option>
+        </select>
+      </label>
+      <label class="field block"><span data-i18n="set.engine"></span>
         <select id="set-engine"></select>
       </label>
-      <label class="field block" id="threads-row">Paralel motor sayısı
+      <label class="field block" id="threads-row"><span data-i18n="set.pool"></span>
         <input type="number" id="set-threads" min="1" max="16" step="1">
       </label>
       <div class="muted" id="cores-info" style="font-size:12px;margin-top:-6px"></div>
-      <label class="check"><input type="checkbox" id="set-arrow"> En iyi hamle okunu göster</label>
-      <label class="check"><input type="checkbox" id="set-live"> Canlı motor satırlarını göster</label>
+      <label class="check"><input type="checkbox" id="set-arrow"> <span data-i18n="set.arrow"></span></label>
+      <label class="check"><input type="checkbox" id="set-live"> <span data-i18n="set.live"></span></label>
       <div class="dialog-actions">
-        <button class="btn" value="cancel">Kapat</button>
-        <button class="btn btn-primary" value="ok" id="settings-save">Kaydet</button>
+        <button class="btn" value="cancel" data-i18n="btn.close"></button>
+        <button class="btn btn-primary" value="ok" id="settings-save" data-i18n="btn.save"></button>
       </div>
     </form>
   </dialog>

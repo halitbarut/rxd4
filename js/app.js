@@ -8,6 +8,7 @@ import { OPENINGS, SAMPLE_GAMES } from './openings.js';
 import { renderEvalGraph } from './evalgraph.js';
 import { renderStats } from './stats.js';
 import { fetchUserGames, sourceKey } from './fetchgames.js';
+import { t, pct, locale, getLang, setLang, applyStatic } from './i18n.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const view = $('#view');
@@ -62,13 +63,11 @@ function resultFor(game) {
   if (r === '0-1') return game.userColor === 'b' ? 'W' : 'L';
   return 'U';
 }
-const RES_LABEL = { W: 'G', L: 'M', D: '½', U: '–' };
-const RES_TEXT = { W: 'Galibiyet', L: 'Mağlubiyet', D: 'Beraberlik', U: 'Sonuçsuz' };
 
 function fmtDate(game) {
   const t = store.parseDate(game.headers?.Date);
   const d = new Date(t || game.importedAt);
-  return d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', year: 'numeric' });
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 // ------------------------------------------------------------------ açılış tanıma (konuma göre, transpozisyonları da yakalar)
@@ -99,7 +98,7 @@ function detectOpening(pgn) {
     g.move(hist[i]);
     const hit = openingIndex.get(posKey(g.fen()));
     if (hit) { found = hit; ply = i + 1; misses = 0; }
-    else if (found && ++misses > 6) break;
+    else if (found && ++misses > 12) break;
   }
   return found ? { eco: found.eco, name: found.name, ply } : null;
 }
@@ -117,7 +116,7 @@ function userColorFor(headers, choice) {
 
 async function importPgnText(text, colorChoice = 'auto') {
   const chunks = splitPgn(text);
-  if (!chunks.length) throw new Error('PGN boş görünüyor.');
+  if (!chunks.length) throw new Error(t('err.emptyPgn'));
   const added = [], errors = [];
   let skipped = 0;
   const known = new Set(store.getAll().map(g => g.sourceKey || sourceKey(g.headers)));
@@ -125,7 +124,7 @@ async function importPgnText(text, colorChoice = 'auto') {
     try {
       const c = new Chess();
       c.loadPgn(pgn);
-      if (!c.history().length) throw new Error('hamle yok');
+      if (!c.history().length) throw new Error(t('err.noMoves'));
       const headers = c.getHeaders();
       const key = sourceKey(headers);
       if (known.has(key)) { skipped++; continue; }
@@ -140,7 +139,7 @@ async function importPgnText(text, colorChoice = 'auto') {
       await store.save(game);
       added.push(game);
     } catch (e) {
-      errors.push(`Oyun ${i + 1}: ${e.message}`);
+      errors.push(t('err.game', { i: i + 1, msg: e.message }));
     }
   }
   return { added, errors, skipped };
@@ -166,25 +165,25 @@ function setupImportDialog() {
     const site = $('#fetch-site').value, user = $('#fetch-user').value.trim();
     const status = $('#fetch-status'), btn = $('#fetch-btn');
     err.hidden = true;
-    if (!user) { status.textContent = 'Kullanıcı adını yaz.'; $('#fetch-user').focus(); return; }
+    if (!user) { status.textContent = t('fetch.needUser'); $('#fetch-user').focus(); return; }
     btn.disabled = true;
     try {
       const pgns = await fetchUserGames(site, user, +$('#fetch-max').value, m => { status.textContent = m; });
-      if (!pgns.length) { status.textContent = 'Oyun bulunamadı.'; return; }
+      if (!pgns.length) { status.textContent = t('fetch.none'); return; }
       // kullanıcı adını ayarlara ekle ki taraf otomatik bulunsun
       const names = store.getSettings().username.split(',').map(x => x.trim()).filter(Boolean);
       if (!names.some(n => n.toLowerCase() === user.toLowerCase())) names.push(user);
       store.setSettings({ username: names.join(', '), fetchSite: site, fetchUser: user });
       const { added, errors, skipped } = await importPgnText(pgns.join('\n\n'), 'auto');
-      status.textContent = `${added.length} yeni oyun eklendi${skipped ? ` · ${skipped} zaten vardı` : ''}${errors.length ? ` · ${errors.length} okunamadı` : ''}.`;
+      status.textContent = t('fetch.result', { n: added.length }) + (skipped ? t('fetch.skipped', { n: skipped }) : '') + (errors.length ? t('fetch.failed', { n: errors.length }) : '') + '.';
       if (added.length) {
-        toast(`${added.length} oyun eklendi`, 'ok');
+        toast(t('toast.added', { n: added.length }), 'ok');
         if ($('#import-analyze').checked) queueAnalysis(added.map(g => g.id));
         setTimeout(() => { dlg.close(); status.textContent = ''; location.hash = '#/oyunlar'; route(); }, 700);
       }
     } catch (ex) {
       status.textContent = '';
-      err.textContent = (ex instanceof TypeError ? 'Bağlantı kurulamadı (internet bağlantını kontrol et).' : ex.message);
+      err.textContent = (ex instanceof TypeError ? t('err.network') : ex.message);
       err.hidden = false;
     } finally { btn.disabled = false; }
   };
@@ -194,11 +193,11 @@ function setupImportDialog() {
     err.hidden = true;
     try {
       const { added, errors, skipped } = await importPgnText(ta.value, $('#import-color').value);
-      if (errors.length) { err.textContent = 'Bazı oyunlar okunamadı:\n' + errors.join('\n'); err.hidden = false; }
-      if (!added.length) { if (skipped) toast(`${skipped} oyun zaten kütüphanede`); return; }
+      if (errors.length) { err.textContent = t('err.someFailed') + '\n' + errors.join('\n'); err.hidden = false; }
+      if (!added.length) { if (skipped) toast(t('toast.alreadyIn', { n: skipped })); return; }
       ta.value = '';
       if (!errors.length) dlg.close();
-      toast(`${added.length} oyun eklendi`, 'ok');
+      toast(t('toast.added', { n: added.length }), 'ok');
       const analyze = $('#import-analyze').checked;
       if (added.length === 1) location.hash = `#/analiz/${added[0].id}${analyze ? '?analiz=1' : ''}`;
       else { if (analyze) queueAnalysis(added.map(g => g.id)); route(); }
@@ -210,6 +209,7 @@ function setupSettings() {
   const dlg = $('#dlg-settings');
   $('#btn-settings').onclick = () => {
     const s = store.getSettings();
+    $('#set-lang').value = getLang();
     $('#set-username').value = s.username;
     $('#set-depth').value = String(s.depth);
     $('#set-arrow').checked = s.showBestArrow;
@@ -222,8 +222,7 @@ function setupSettings() {
     poolEl.value = engineConfig().pool;
     sel.onchange = () => { poolEl.value = defaultPool(sel.value); syncPool(); };
     syncPool();
-    $('#cores-info').textContent = `Bu cihazda ${CORES} mantıksal çekirdek var. Daha fazla motor = daha hızlı analiz, ama daha çok bellek ve işlemci.`
-      + (MT_OK ? '' : ' (Canlı analiz tek çekirdekte çalışıyor: sayfa izole değil.)');
+    $('#cores-info').textContent = t('set.coresInfo', { n: CORES }) + (MT_OK ? '' : t('set.notIsolated'));
     dlg.showModal();
   };
   $('#settings-save').onclick = async () => {
@@ -239,7 +238,9 @@ function setupSettings() {
     if (s.username && s.username !== before) {
       for (const g of store.getAll()) { g.userColor = userColorFor(g.headers, 'auto'); await store.save(g); }
     }
-    toast('Ayarlar kaydedildi', 'ok');
+    const newLang = $('#set-lang').value;
+    if (newLang !== getLang()) { setLang(newLang); applyStatic(); }
+    toast(t('set.saved'), 'ok');
     route();
   };
 }
@@ -250,9 +251,9 @@ function setupSettings() {
 // Canlı analizde ise tek bir konum derinleşir; orada çok iş parçacıklı motor işe yarar
 // (sayfa "cross-origin isolated" olmalı: server.py ya da coi-serviceworker.js sağlar).
 export const ENGINES = {
-  lite: { label: 'Hafif (1.7 MB) — hızlı, önerilen', batch: 'js/vendor/stockfish-19-lite-single.js',
+  lite: { get label() { return t('engine.lite'); }, batch: 'js/vendor/stockfish-19-lite-single.js',
     liveMt: 'js/vendor/stockfish-19-lite.js', live: 'js/vendor/stockfish-19-lite-single.js', maxPool: 16 },
-  full: { label: 'Tam NNUE (99 MB) — en isabetli', batch: 'js/vendor/stockfish-19-single.js',
+  full: { get label() { return t('engine.full'); }, batch: 'js/vendor/stockfish-19-single.js',
     live: 'js/vendor/stockfish-19-single.js', maxPool: 6 }, // her motor ~100+ MB bellek kullanır
 };
 const CORES = navigator.hardwareConcurrency || 2;
@@ -313,10 +314,10 @@ async function pump() {
     });
     const fresh = store.get(id);
     if (fresh) { fresh.analysis = analysis; await store.save(fresh); }
-    toast(`Analiz tamamlandı: ${game.headers.White || '?'} – ${game.headers.Black || '?'}`, 'ok');
+    toast(t('toast.analysisDone', { w: game.headers.White || '?', b: game.headers.Black || '?' }), 'ok');
   } catch (e) {
     console.error(e);
-    toast('Analiz başarısız: ' + e.message, 'err');
+    toast(t('toast.analysisFailed', { msg: e.message }), 'err');
   }
   const finished = running.id;
   running = null;
@@ -346,14 +347,14 @@ function renderLibrary() {
   const games = store.getAll();
   if (!games.length) {
     view.innerHTML = `
-      <div class="page-head"><div><h1>Oyunlarım</h1><div class="sub">Oyunlarını yükle, analiz et, geliş.</div></div></div>
+      <div class="page-head"><div><h1>${t('lib.title')}</h1><div class="sub">${t('lib.subEmpty')}</div></div></div>
       <div class="empty">
         <div class="big">♟️</div>
-        <h2>Henüz oyun yok</h2>
-        <p>Bir oyunun PGN'ini yapıştırarak başla ya da tanınmış örnek oyunlarla uygulamayı dene.</p>
+        <h2>${t('lib.emptyTitle')}</h2>
+        <p>${t('lib.emptyText')}</p>
         <div class="row gap" style="justify-content:center">
-          <button class="btn btn-primary" id="e-import">＋ Oyun Ekle</button>
-          <button class="btn" id="e-samples">✨ Örnek oyunları yükle</button>
+          <button class="btn btn-primary" id="e-import">${t('btn.addGame')}</button>
+          <button class="btn" id="e-samples">${t('lib.samples')}</button>
         </div>
       </div>`;
     $('#e-import').onclick = () => $('#btn-import').click();
@@ -363,13 +364,13 @@ function renderLibrary() {
   const analysed = games.filter(g => g.analysis).length;
   view.innerHTML = `
     <div class="page-head">
-      <div><h1>Oyunlarım</h1><div class="sub">${games.length} oyun · ${analysed} analiz edildi</div></div>
-      <div class="row gap"><button class="btn" id="analyze-all">⚡ Tümünü analiz et</button></div>
+      <div><h1>${t('lib.title')}</h1><div class="sub">${t('lib.sub', { n: games.length, a: analysed })}</div></div>
+      <div class="row gap"><button class="btn" id="analyze-all">${t('lib.analyzeAll')}</button></div>
     </div>
     <div class="toolbar">
-      <label class="search"><input class="input" id="lib-q" placeholder="Oyuncu, açılış, etkinlik ara…" value="${esc(libState.q)}"></label>
+      <label class="search"><input class="input" id="lib-q" placeholder="${t('lib.search')}" value="${esc(libState.q)}"></label>
       <div class="chips" id="lib-filters">
-        ${[['all', 'Tümü'], ['analysed', 'Analiz edilmiş'], ['pending', 'Analiz bekleyen'], ['W', 'Galibiyetler'], ['L', 'Mağlubiyetler'], ['D', 'Beraberlikler'], ['w', 'Beyazla'], ['b', 'Siyahla'], ['fav', '★ Favoriler']]
+        ${['all', 'analysed', 'pending', 'W', 'L', 'D', 'w', 'b', 'fav'].map(k => [k, t('f.' + k)])
           .map(([k, l]) => `<button class="chip ${libState.filter === k ? 'active' : ''}" data-f="${k}">${l}</button>`).join('')}
       </div>
     </div>
@@ -389,7 +390,7 @@ function renderLibrary() {
       if (['W', 'L', 'D'].includes(f)) return resultFor(g) === f;
       return true;
     });
-    if (!shown.length) { list.innerHTML = `<div class="empty"><p>Bu filtreye uyan oyun yok.</p></div>`; return; }
+    if (!shown.length) { list.innerHTML = `<div class="empty"><p>${t('lib.noMatch')}</p></div>`; return; }
     list.innerHTML = shown.map(gameCard).join('');
   };
   draw();
@@ -405,9 +406,9 @@ function renderLibrary() {
   };
   $('#analyze-all').onclick = () => {
     const ids = store.getAll().filter(g => !g.analysis).map(g => g.id);
-    if (!ids.length) return toast('Tüm oyunlar zaten analiz edilmiş');
+    if (!ids.length) return toast(t('lib.allAnalysed'));
     queueAnalysis(ids);
-    toast(`${ids.length} oyun analiz kuyruğuna eklendi`);
+    toast(t('lib.queued', { n: ids.length }));
   };
   list.onclick = async e => {
     const card = e.target.closest('.game-card');
@@ -419,8 +420,8 @@ function renderLibrary() {
     }
     if (act === 'del') {
       const g = store.get(id);
-      if (!confirm(`"${g.headers.White} – ${g.headers.Black}" oyunu silinsin mi? Notlar ve analiz de silinir.`)) return;
-      await store.remove(id); toast('Oyun silindi'); route(); return;
+      if (!confirm(t('lib.confirmDelete', { w: g.headers.White, b: g.headers.Black }))) return;
+      await store.remove(id); toast(t('lib.deleted')); route(); return;
     }
     if (act === 'analyze') { queueAnalysis([id]); draw(); return; }
     location.hash = `#/analiz/${id}`;
@@ -436,27 +437,27 @@ function gameCard(g) {
   const me = g.userColor;
   const a = g.analysis;
   let accHtml;
-  if (a) accHtml = `<div class="acc-pair"><span class="acc w ${me === 'w' ? 'me' : ''}" title="Beyaz isabeti">${a.accuracy.w ?? '–'}</span><span class="acc b ${me === 'b' ? 'me' : ''}" title="Siyah isabeti">${a.accuracy.b ?? '–'}</span></div>`;
-  else if (running?.id === g.id) accHtml = `<div class="not-analyzed">Analiz ediliyor… %${Math.round(100 * running.done / running.total)}</div>`;
-  else if (queue.includes(g.id)) accHtml = `<div class="not-analyzed">Sırada…</div>`;
-  else accHtml = `<button class="btn btn-sm" data-act="analyze">Analiz et</button>`;
+  if (a) accHtml = `<div class="acc-pair"><span class="acc w ${me === 'w' ? 'me' : ''}" title="${t('lib.accW')}">${a.accuracy.w ?? '–'}</span><span class="acc b ${me === 'b' ? 'me' : ''}" title="${t('lib.accB')}">${a.accuracy.b ?? '–'}</span></div>`;
+  else if (running?.id === g.id) accHtml = `<div class="not-analyzed">${t('lib.analyzing', { p: Math.round(100 * running.done / running.total) })}</div>`;
+  else if (queue.includes(g.id)) accHtml = `<div class="not-analyzed">${t('lib.inQueue')}</div>`;
+  else accHtml = `<button class="btn btn-sm" data-act="analyze">${t('lib.analyze')}</button>`;
   const notes = Object.keys(g.notes || {}).length;
   const plies = Math.ceil((g.analysis?.moves.length || 0) / 2);
   return `
     <div class="game-card" data-id="${g.id}">
-      <div class="res-badge res-${r}" title="${RES_TEXT[r]}">${RES_LABEL[r]}</div>
+      <div class="res-badge res-${r}" title="${t('resText.' + r)}">${t('res.' + r)}</div>
       <div class="players">
         <div class="player ${me === 'w' ? 'me' : ''}"><span class="dot w"></span>${esc(h.White || '?')} <span class="elo">${h.WhiteElo ? '(' + esc(h.WhiteElo) + ')' : ''}</span></div>
         <div class="player ${me === 'b' ? 'me' : ''}"><span class="dot b"></span>${esc(h.Black || '?')} <span class="elo">${h.BlackElo ? '(' + esc(h.BlackElo) + ')' : ''}</span></div>
       </div>
       <div class="meta">
-        <div class="opening">${esc(g.opening?.name || 'Bilinmeyen açılış')}</div>
-        <div>${esc(fmtDate(g))}${h.Event && h.Event !== '?' ? ' · ' + esc(h.Event) : ''}${plies ? ' · ' + plies + ' hamle' : ''}${notes ? ' · 📝 ' + notes : ''}</div>
+        <div class="opening">${esc(g.opening?.name || t('lib.unknownOpening'))}</div>
+        <div>${esc(fmtDate(g))}${h.Event && h.Event !== '?' ? ' · ' + esc(h.Event) : ''}${plies ? ' · ' + t('lib.moves', { n: plies }) : ''}${notes ? ' · 📝 ' + notes : ''}</div>
       </div>
       <div class="acc-cell">${accHtml}</div>
       <div class="card-actions">
-        <button class="btn btn-ghost btn-icon fav ${g.favorite ? 'on' : ''}" data-act="fav" title="Favori">${g.favorite ? '★' : '☆'}</button>
-        <button class="btn btn-ghost btn-icon" data-act="del" title="Sil">🗑</button>
+        <button class="btn btn-ghost btn-icon fav ${g.favorite ? 'on' : ''}" data-act="fav" title="${t('lib.fav')}">${g.favorite ? '★' : '☆'}</button>
+        <button class="btn btn-ghost btn-icon" data-act="del" title="${t('lib.del')}">🗑</button>
       </div>
     </div>`;
 }
@@ -468,7 +469,7 @@ async function loadSamples() {
     for (const g of added) { g.userColor = /Fischer/.test(g.headers.Black) ? 'b' : 'w'; await store.save(g); }
     n += added.length;
   }
-  toast(`${n} örnek oyun eklendi`, 'ok');
+  toast(t('toast.samples', { n }), 'ok');
   route();
 }
 
@@ -486,11 +487,6 @@ async function getLiveEngine() {
   return liveEngine;
 }
 
-const HEADLINE = {
-  brilliant: 'muhteşem bir hamle!', great: 'harika bir hamle!', best: 'en iyi hamle', excellent: 'mükemmel',
-  good: 'iyi bir hamle', book: 'kitap hamlesi', inaccuracy: 'bir yanlışlık', mistake: 'bir hata', miss: 'kaçırılan fırsat',
-  blunder: 'büyük bir hata', forced: 'zorunlu hamle',
-};
 const PIECE_VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const PIECE_GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
 
@@ -500,12 +496,12 @@ function renderAnalysis(id, params) {
     const last = localStorage.getItem('sa.last');
     const target = (last && store.get(last)) || games[0];
     if (target) { location.replace(`#/analiz/${target.id}`); return null; }
-    view.innerHTML = `<div class="empty"><div class="big">🔍</div><h2>Analiz edilecek oyun yok</h2><p>Önce bir PGN yükle.</p><button class="btn btn-primary" id="e-imp">＋ Oyun Ekle</button></div>`;
+    view.innerHTML = `<div class="empty"><div class="big">🔍</div><h2>${t('an.noGameTitle')}</h2><p>${t('an.noGameText')}</p><button class="btn btn-primary" id="e-imp">${t('btn.addGame')}</button></div>`;
     $('#e-imp').onclick = () => $('#btn-import').click();
     return null;
   }
   const game = store.get(id);
-  if (!game) { view.innerHTML = `<div class="empty"><h2>Oyun bulunamadı</h2><p><a href="#/oyunlar">Oyunlarıma dön</a></p></div>`; return null; }
+  if (!game) { view.innerHTML = `<div class="empty"><h2>${t('an.notFound')}</h2><p><a href="#/oyunlar">${t('an.back')}</a></p></div>`; return null; }
   localStorage.setItem('sa.last', id);
   if (params.get('analiz') === '1' && !game.analysis) { queueAnalysis([id]); history.replaceState(null, '', `#/analiz/${id}`); }
 
@@ -540,26 +536,26 @@ function renderAnalysis(id, params) {
           </div>
         </div>
         <div class="controls">
-          <button class="btn" data-nav="first" title="Başa (Home)">⏮</button>
-          <button class="btn" data-nav="prev" title="Geri (←)">◀</button>
-          <button class="btn" data-nav="next" title="İleri (→)">▶</button>
-          <button class="btn" data-nav="last" title="Sona (End)">⏭</button>
-          <button class="btn" data-nav="flip" title="Tahtayı çevir (F)">⇅</button>
-          <button class="btn" data-nav="arrow" title="En iyi hamle oku (A)" id="btn-arrow">➶</button>
+          <button class="btn" data-nav="first" title="${t('an.first')}">⏮</button>
+          <button class="btn" data-nav="prev" title="${t('an.prev')}">◀</button>
+          <button class="btn" data-nav="next" title="${t('an.next')}">▶</button>
+          <button class="btn" data-nav="last" title="${t('an.last')}">⏭</button>
+          <button class="btn" data-nav="flip" title="${t('an.flip')}">⇅</button>
+          <button class="btn" data-nav="arrow" title="${t('an.arrow')}" id="btn-arrow">➶</button>
         </div>
         <div class="graph-box" id="graph"></div>
-        <div class="kbd-hint"><kbd>←</kbd> <kbd>→</kbd> hamleler · <kbd>↑</kbd> <kbd>↓</kbd> baş/son · <kbd>F</kbd> çevir · <kbd>A</kbd> ok · <kbd>N</kbd> not · taşları sürükleyerek alternatif dene</div>
+        <div class="kbd-hint">${t('an.kbd')}</div>
       </div>
       <aside class="side">
         <div class="side-head">
-          <a class="btn btn-ghost btn-icon" href="#/oyunlar" title="Oyunlarım">←</a>
+          <a class="btn btn-ghost btn-icon" href="#/oyunlar" title="${t('an.myGames')}">←</a>
           <div class="title">${esc(h.White || '?')} – ${esc(h.Black || '?')} <span class="muted">${esc(h.Result || '')}</span></div>
-          <button class="btn btn-sm" id="reanalyze" title="Yeniden analiz et">↻</button>
+          <button class="btn btn-sm" id="reanalyze" title="${t('an.reanalyze')}">↻</button>
         </div>
         <div class="tabs" id="tabs">
-          <button data-tab="review">İnceleme</button>
-          <button data-tab="moves">Hamleler</button>
-          <button data-tab="notes">Notlar</button>
+          <button data-tab="review">${t('tab.review')}</button>
+          <button data-tab="moves">${t('tab.moves')}</button>
+          <button data-tab="notes">${t('tab.notes')}</button>
         </div>
         <div class="side-body" id="side-body"></div>
       </aside>
@@ -701,7 +697,7 @@ function renderAnalysis(id, params) {
     const strip = col => {
       const name = col === 'w' ? h.White : h.Black, elo = col === 'w' ? h.WhiteElo : h.BlackElo;
       const d = col === 'w' ? mat.diff : -mat.diff;
-      const me = game.userColor === col ? ' <span class="muted" style="font-weight:500">(sen)</span>' : '';
+      const me = game.userColor === col ? ` <span class="muted" style="font-weight:500">${t('an.you')}</span>` : '';
       return `<div class="who"><span class="avatar ${col}">${col === 'w' ? '♔' : '♚'}</span><span class="name">${esc(name || '?')}${me}</span><span class="elo">${elo ? '(' + esc(elo) + ')' : ''}</span></div>
         <span class="material">${mat.captured(col)}${d > 0 ? ' +' + d : ''}</span>`;
     };
@@ -745,7 +741,7 @@ function renderAnalysis(id, params) {
       const c = new Chess(fen);
       if (c.isGameOver()) {
         const box = $('#engine-lines');
-        if (box) box.innerHTML = `<div class="muted">Oyun bitti — ${c.isCheckmate() ? 'şah mat' : c.isStalemate() ? 'pat' : 'beraberlik'}</div>`;
+        if (box) box.innerHTML = `<div class="muted">${t('an.gameOver', { r: t(c.isCheckmate() ? 'an.checkmate' : c.isStalemate() ? 'an.stalemate' : 'an.draw') })}</div>`;
         return;
       }
       const eng = await getLiveEngine();
@@ -776,12 +772,12 @@ function renderAnalysis(id, params) {
     const box = $('#engine-lines');
     if (!box) return;
     const depthEl = $('#engine-depth');
-    if (depthEl) depthEl.textContent = st.liveDepth ? `derinlik ${st.liveDepth}` : '';
-    if (!st.live) { box.innerHTML = `<div class="muted">Motor kapalı</div>`; return; }
+    if (depthEl) depthEl.textContent = st.liveDepth ? t('an.depth', { d: st.liveDepth }) : '';
+    if (!st.live) { box.innerHTML = `<div class="muted">${t('an.engineOff')}</div>`; return; }
     const fen = curFen();
     const over = new Chess(fen);
-    if (over.isGameOver()) { box.innerHTML = `<div class="muted">Oyun bitti — ${over.isCheckmate() ? 'şah mat' : over.isStalemate() ? 'pat' : 'beraberlik'}</div>`; return; }
-    if (!st.liveLines.length) { box.innerHTML = `<div class="muted">Hesaplanıyor…</div>`; return; }
+    if (over.isGameOver()) { box.innerHTML = `<div class="muted">${t('an.gameOver', { r: t(over.isCheckmate() ? 'an.checkmate' : over.isStalemate() ? 'an.stalemate' : 'an.draw') })}</div>`; return; }
+    if (!st.liveLines.length) { box.innerHTML = `<div class="muted">${t('an.computing')}</div>`; return; }
     box.innerHTML = st.liveLines.map(l => {
       const san = pvToSan(fen, l.pv || []);
       return `<div class="eline"><span class="evalchip ${evalNeg(l.eval) ? 'neg' : ''}">${fmtEval(l.eval)}</span><span class="pv"><b>${esc(san[0] || '')}</b> ${esc(san.slice(1).join(' '))}</span></div>`;
@@ -796,19 +792,19 @@ function renderAnalysis(id, params) {
     let html = '';
     const analysing = running?.id === id || queue.includes(id);
     if (!a()) {
-      html += analysing ? `<div class="section analyzing"><div class="spinner"></div><div style="font-weight:700">Oyun analiz ediliyor…</div>
-          <div class="muted" id="prog-txt" style="margin:6px 0 12px">${running?.id === id ? `${running.done} / ${running.total} konum` : 'Sırada bekliyor'}</div>
+      html += analysing ? `<div class="section analyzing"><div class="spinner"></div><div style="font-weight:700">${t('an.analyzing')}</div>
+          <div class="muted" id="prog-txt" style="margin:6px 0 12px">${running?.id === id ? t('an.positions', { d: running.done, t: running.total }) : t('an.inQueue')}</div>
           <div class="progress"><div id="prog-bar" style="width:${running?.id === id ? (100 * running.done / running.total) : 0}%"></div></div></div>`
-        : `<div class="section analyzing"><div style="font-size:40px">🔬</div><div style="font-weight:700;margin:6px 0">Bu oyun henüz analiz edilmedi</div>
-          <p class="muted" style="margin:0 0 14px">Stockfish her hamleyi değerlendirip Muhteşem (!!), Harika (!), Hata (?) gibi sınıflandırmalar yapacak.</p>
-          <button class="btn btn-primary" id="start-analysis">Analizi başlat</button></div>`;
+        : `<div class="section analyzing"><div style="font-size:40px">🔬</div><div style="font-weight:700;margin:6px 0">${t('an.notYet')}</div>
+          <p class="muted" style="margin:0 0 14px">${t('an.notYetText')}</p>
+          <button class="btn btn-primary" id="start-analysis">${t('an.start')}</button></div>`;
     }
     html += moveCardHtml();
     if (st.tab === 'review') html += reviewHtml();
     if (st.tab === 'moves') html += movesHtml();
     if (st.tab === 'notes') html += notesListHtml();
     html += noteBoxHtml();
-    html += `<div class="section"><div class="engine-head"><h3 style="margin:0">Motor</h3><label class="switch" title="Canlı motor"><input type="checkbox" id="live-toggle" ${st.live ? 'checked' : ''}><span></span></label><span class="depth" id="engine-depth"></span></div><div id="engine-lines" style="margin-top:8px"></div></div>`;
+    html += `<div class="section"><div class="engine-head"><h3 style="margin:0">${t('an.engine')}</h3><label class="switch" title="${t('an.liveToggle')}"><input type="checkbox" id="live-toggle" ${st.live ? 'checked' : ''}><span></span></label><span class="depth" id="engine-depth"></span></div><div id="engine-lines" style="margin-top:8px"></div></div>`;
     body.innerHTML = html;
     body.scrollTop = scroll;
     drawEngineLines();
@@ -827,14 +823,14 @@ function renderAnalysis(id, params) {
         const label = movePrefix(before, i === 0) + m.san;
         return `<span class="vm ${i === v.idx ? 'active' : ''}" data-vi="${i}">${esc(label)}</span>`;
       }).join(' ');
-      return `<div class="section"><h3>Alternatif varyant</h3><div class="variation">${items}</div>
-        <div class="row gap" style="margin-top:10px"><button class="btn btn-sm" id="exit-var">↩ Oyuna dön</button><span class="muted" style="font-size:12px">Taşları sürükleyerek devam edebilirsin</span></div></div>`;
+      return `<div class="section"><h3>${t('an.variation')}</h3><div class="variation">${items}</div>
+        <div class="row gap" style="margin-top:10px"><button class="btn btn-sm" id="exit-var">${t('an.backToGame')}</button><span class="muted" style="font-size:12px">${t('an.varHint')}</span></div></div>`;
     }
     const m = curMove();
     if (!m) {
       const op = game.opening;
-      return `<div class="section"><div class="move-card"><span class="cicon" style="background:var(--panel-3)">♟</span><div class="txt"><div class="headline">Başlangıç konumu</div>
-        <div class="detail">${op ? `${esc(op.eco || '')} <b>${esc(op.name)}</b>` : 'İlerlemek için → tuşuna bas'}</div></div>
+      return `<div class="section"><div class="move-card"><span class="cicon" style="background:var(--panel-3)">♟</span><div class="txt"><div class="headline">${t('an.startPos')}</div>
+        <div class="detail">${op ? `${esc(op.eco || '')} <b>${esc(op.name)}</b>` : t('an.pressRight')}</div></div>
         ${a() ? `<span class="evalchip ${evalNeg(a().initialEval) ? 'neg' : ''}">${fmtEval(a().initialEval)}</span>` : ''}</div></div>`;
     }
     const c = CLASS[m.classification];
@@ -842,12 +838,12 @@ function renderAnalysis(id, params) {
     let detail = '';
     if (!['best', 'book', 'forced', 'brilliant', 'great'].includes(m.classification) && m.bestSan) {
       const line = (m.bestLine || []).slice(1, 6).join(' ');
-      detail = `<div class="best-line">En iyi hamle: <span class="san" data-best="1">${esc(m.bestSan)}</span> ${esc(line)}</div>`;
-    } else if (m.classification === 'brilliant') detail = `<div class="best-line">Taş fedası içeren, oyunun gidişatını değiştiren bir hamle.</div>`;
-    else if (m.classification === 'great') detail = `<div class="best-line">Bu konumda iyi olan tek hamleyi buldun.</div>`;
+      detail = `<div class="best-line">${t('an.bestWas')} <span class="san" data-best="1">${esc(m.bestSan)}</span> ${esc(line)}</div>`;
+    } else if (m.classification === 'brilliant') detail = `<div class="best-line">${t('an.brilliantNote')}</div>`;
+    else if (m.classification === 'great') detail = `<div class="best-line">${t('an.greatNote')}</div>`;
     return `<div class="section"><div class="move-card">${classIcon(m.classification)}<div class="txt">
-        <div class="headline" style="color:${c?.color}">${esc(moveLabel)} ${esc(HEADLINE[m.classification] || '')}</div>
-        <div class="detail">Kayıp: <b>${(m.cpLoss / 100).toFixed(2)}</b> · Hamle isabeti: <b>${Math.round(m.accuracy)}</b></div>
+        <div class="headline" style="color:${c?.color}">${esc(t('head.' + m.classification, { m: moveLabel }))}</div>
+        <div class="detail">${t('an.loss')}: <b>${(m.cpLoss / 100).toFixed(2)}</b> · ${t('an.moveAcc')}: <b>${Math.round(m.accuracy)}</b></div>
         ${detail}</div><span class="evalchip ${evalNeg(m.evalAfter) ? 'neg' : ''}">${fmtEval(m.evalAfter)}</span></div></div>`;
   }
 
@@ -859,15 +855,15 @@ function renderAnalysis(id, params) {
       const w = an.counts.w[c.key] || 0, b = an.counts.b[c.key] || 0;
       return `<tr class="${w + b === 0 ? 'zero' : ''}" data-cls="${c.key}"><td class="num">${w}</td><td><div class="lbl">${classIcon(c.key)}<span style="color:${c.color}">${esc(c.label)}</span></div></td><td class="num">${b}</td></tr>`;
     }).join('');
-    return `<div class="section"><h3>Oyun incelemesi</h3>
+    return `<div class="section"><h3>${t('an.review')}</h3>
         <div class="summary-players">
-          <div class="sp w"><div class="n">${esc(h.White || 'Beyaz')}</div><div class="a">${an.accuracy.w ?? '–'}</div><div class="l">İsabet · ACPL ${Math.round(an.acpl.w)}</div></div>
-          <div class="sp b"><div class="n">${esc(h.Black || 'Siyah')}</div><div class="a">${an.accuracy.b ?? '–'}</div><div class="l">İsabet · ACPL ${Math.round(an.acpl.b)}</div></div>
+          <div class="sp w"><div class="n">${esc(h.White || t('color.white'))}</div><div class="a">${an.accuracy.w ?? '–'}</div><div class="l">${t('an.accuracy')} · ACPL ${Math.round(an.acpl.w)}</div></div>
+          <div class="sp b"><div class="n">${esc(h.Black || t('color.black'))}</div><div class="a">${an.accuracy.b ?? '–'}</div><div class="l">${t('an.accuracy')} · ACPL ${Math.round(an.acpl.b)}</div></div>
         </div>
         ${op ? `<div class="muted" style="margin-top:10px">📖 ${esc(op.eco || '')} ${esc(op.name)}</div>` : ''}
       </div>
       <div class="section"><table class="class-table" id="class-table"><tbody>${rows}</tbody></table>
-        <div class="muted" style="font-size:12px;margin-top:6px">Bir satıra tıkla: o türdeki bir sonraki hamleye git</div></div>`;
+        <div class="muted" style="font-size:12px;margin-top:6px">${t('an.classHint')}</div></div>`;
   }
 
   function movesHtml() {
@@ -883,27 +879,27 @@ function renderAnalysis(id, params) {
       html += `<div class="num">${num}.</div>${moveCell(i + 1, alt)}${i + 1 < hist.length ? moveCell(i + 2, alt) : '<div></div>'}`;
       i += 2;
     }
-    html += `</div><div class="muted" style="padding:8px 4px 0;font-size:12px">Sonuç: ${esc(h.Result || '*')}${h.Termination ? ' · ' + esc(h.Termination) : ''}</div></div>`;
+    html += `</div><div class="muted" style="padding:8px 4px 0;font-size:12px">${t('an.result')}: ${esc(h.Result || '*')}${h.Termination ? ' · ' + esc(h.Termination) : ''}</div></div>`;
     return html;
   }
   function moveCell(ply, alt) {
     const m = a()?.moves[ply - 1];
     const san = hist[ply - 1].san;
     const icon = m && !['best', 'excellent', 'good', 'book', 'forced'].includes(m.classification) ? classIcon(m.classification, 'mini') : '';
-    const note = game.notes?.[ply] ? '<span class="note-dot" title="Not var">📝</span>' : '';
+    const note = game.notes?.[ply] ? `<span class="note-dot" title="${t('an.hasNote')}">📝</span>` : '';
     const active = !st.variation && st.ply === ply ? 'active' : '';
     return `<div class="mv ${active} ${alt}" data-ply="${ply}">${icon}<span>${esc(san)}</span>${note}</div>`;
   }
 
   function notesListHtml() {
-    const entries = Object.entries(game.notes || {}).filter(([, t]) => t.trim()).sort((x, y) => x[0] - y[0]);
-    if (!entries.length) return `<div class="section"><h3>Notlar</h3><div class="muted">Henüz not yok. Bir hamleye gelip aşağıdaki kutuya yazarak not ekleyebilirsin (kısayol: <kbd>N</kbd>).</div></div>`;
-    return `<div class="section notes-list"><h3>Notlar (${entries.length})</h3>${entries.map(([p, t]) => {
+    const entries = Object.entries(game.notes || {}).filter(([, txt]) => txt.trim()).sort((x, y) => x[0] - y[0]);
+    if (!entries.length) return `<div class="section"><h3>${t('tab.notes')}</h3><div class="muted">${t('an.noNotes')}</div></div>`;
+    return `<div class="section notes-list"><h3>${t('an.notesN', { n: entries.length })}</h3>${entries.map(([p, txt]) => {
       const ply = +p;
       const mv = ply > 0 ? hist[ply - 1] : null;
-      const label = ply === 0 ? 'Başlangıç' : movePrefix(fens[ply - 1]) + mv.san;
+      const label = ply === 0 ? t('an.startShort') : movePrefix(fens[ply - 1]) + mv.san;
       const m = a()?.moves[ply - 1];
-      return `<div class="ni" data-ply="${ply}"><div class="h">${m ? classIcon(m.classification, 'mini') : ''} ${esc(label)}</div><div class="t">${esc(t)}</div></div>`;
+      return `<div class="ni" data-ply="${ply}"><div class="h">${m ? classIcon(m.classification, 'mini') : ''} ${esc(label)}</div><div class="t">${esc(txt)}</div></div>`;
     }).join('')}</div>`;
   }
 
@@ -911,9 +907,9 @@ function renderAnalysis(id, params) {
     if (st.variation) return '';
     const ply = st.ply;
     const mv = ply > 0 ? hist[ply - 1] : null;
-    const label = ply === 0 ? 'başlangıç konumuna' : movePrefix(fens[ply - 1]) + mv.san + ' hamlesine';
-    return `<div class="section note-box"><h3>📝 Not — ${esc(label)}</h3>
-      <textarea id="note" placeholder="Bu hamle hakkında düşüncelerini yaz… (otomatik kaydedilir)">${esc(game.notes?.[ply] || '')}</textarea>
+    const label = ply === 0 ? t('an.noteStart') : t('an.noteMove', { move: movePrefix(fens[ply - 1]) + mv.san });
+    return `<div class="section note-box"><h3>${esc(t('an.noteFor', { label }))}</h3>
+      <textarea id="note" placeholder="${t('an.notePh')}">${esc(game.notes?.[ply] || '')}</textarea>
       <div class="note-status" id="note-status"></div></div>`;
   }
 
@@ -923,14 +919,14 @@ function renderAnalysis(id, params) {
   body.addEventListener('input', e => {
     if (e.target.id !== 'note') return;
     const ply = st.ply, val = e.target.value;
-    $('#note-status').textContent = 'Kaydediliyor…';
+    $('#note-status').textContent = t('an.saving');
     clearTimeout(noteTimer);
     noteTimer = setTimeout(async () => {
       game.notes = game.notes || {};
       if (val.trim()) game.notes[ply] = val; else delete game.notes[ply];
       await store.save(game);
       const s = $('#note-status');
-      if (s) s.textContent = '✓ Kaydedildi';
+      if (s) s.textContent = t('an.saved');
       // hamle listesindeki not işaretini güncelle
       const cell = body.querySelector(`.mv[data-ply="${ply}"]`);
       if (cell && !!val.trim() !== !!cell.querySelector('.note-dot')) {
@@ -979,7 +975,7 @@ function renderAnalysis(id, params) {
     if (k === 'arrow') { st.showArrow = !st.showArrow; store.setSettings({ showBestArrow: st.showArrow }); refresh(); }
   };
   $('#reanalyze').onclick = () => {
-    if (running?.id === id || queue.includes(id)) return toast('Bu oyun zaten analiz ediliyor');
+    if (running?.id === id || queue.includes(id)) return toast(t('an.alreadyAnalyzing'));
     game.analysis = null; store.save(game); queueAnalysis([id]); renderSide();
     graph.update({ current: st.ply, evals: graphEvals(), classes: graphClasses() });
   };
@@ -1031,7 +1027,16 @@ function renderAnalysis(id, params) {
 }
 
 // ------------------------------------------------------------------ başlangıç
+function switchLang(l) {
+  if (l === getLang()) return;
+  setLang(l);
+  applyStatic();
+  route();
+}
+
 (async function main() {
+  applyStatic();
+  $('#btn-lang').onclick = () => switchLang(getLang() === 'tr' ? 'en' : 'tr');
   setupImportDialog();
   setupSettings();
   await store.loadAll();

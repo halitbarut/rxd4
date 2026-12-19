@@ -5,23 +5,14 @@
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 import { CLASSES } from './classify.js';
+import { t, pct } from './i18n.js';
 
 /** Hamle sınıflandırma meta verisi (tek kaynak: classify.js). */
 const CLASS_META = CLASSES;
 
-const RESULT_LABELS = {
-  w: 'G',
-  d: 'B',
-  l: 'M',
-  u: '?',
-};
+const RESULT_LABELS = new Proxy({}, { get: (_, k) => t('st.res.' + String(k)) });
 
-const RESULT_FULL = {
-  w: 'Galibiyet',
-  d: 'Beraberlik',
-  l: 'Mağlubiyet',
-  u: 'Belirsiz',
-};
+const RESULT_FULL = new Proxy({}, { get: (_, k) => t('st.resFull.' + String(k)) });
 
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
@@ -41,7 +32,7 @@ function isFiniteNum(v) {
 }
 
 function fmtPct(v, digits = 1) {
-  return isFiniteNum(v) ? `%${v.toFixed(digits)}` : '—';
+  return isFiniteNum(v) ? pct(v.toFixed(digits)) : '—';
 }
 
 function fmtNum(v, digits = 1) {
@@ -75,7 +66,7 @@ function getResult(game) {
 function getOpponentName(game) {
   const h = game?.headers || {};
   const name = getUserColor(game) === 'w' ? h.Black : h.White;
-  return (name && String(name).trim() && name !== '?') ? String(name).trim() : 'Bilinmeyen rakip';
+  return (name && String(name).trim() && name !== '?') ? String(name).trim() : t('st.unknownOpp');
 }
 
 function parseElo(raw) {
@@ -153,7 +144,7 @@ function formatShortDate(game) {
 
 function getOpeningInfo(game) {
   const eco = game?.opening?.eco || (game?.headers?.ECO && game.headers.ECO !== '?' ? game.headers.ECO : '');
-  const name = game?.opening?.name || (eco ? eco : 'Bilinmeyen');
+  const name = game?.opening?.name || (eco ? eco : t('st.unknown'));
   return {
     key: name,
     name,
@@ -172,16 +163,16 @@ function createSvgEl(tag, attrs = {}) {
 function createWdlBarHtml(w, d, l, extraClass = '') {
   const total = w + d + l;
   if (total === 0) {
-    return `<div class="st-wdl-bar ${extraClass}" aria-label="Sonuç yok"></div>`;
+    return `<div class="st-wdl-bar ${extraClass}" aria-label="${t('st.noData')}"></div>`;
   }
   const wp = (w / total) * 100;
   const dp = (d / total) * 100;
   const lp = (l / total) * 100;
   return `
-    <div class="st-wdl-bar ${extraClass}" role="img" aria-label="Galibiyet ${w}, Beraberlik ${d}, Mağlubiyet ${l}">
-      ${w > 0 ? `<div class="st-wdl-seg st-wdl-seg--w" style="width:${wp.toFixed(2)}%" title="Galibiyet: ${w} (${wp.toFixed(1)}%)"></div>` : ''}
-      ${d > 0 ? `<div class="st-wdl-seg st-wdl-seg--d" style="width:${dp.toFixed(2)}%" title="Beraberlik: ${d} (${dp.toFixed(1)}%)"></div>` : ''}
-      ${l > 0 ? `<div class="st-wdl-seg st-wdl-seg--l" style="width:${lp.toFixed(2)}%" title="Mağlubiyet: ${l} (${lp.toFixed(1)}%)"></div>` : ''}
+    <div class="st-wdl-bar ${extraClass}" role="img" aria-label="${RESULT_FULL.w} ${w}, ${RESULT_FULL.d} ${d}, ${RESULT_FULL.l} ${l}">
+      ${w > 0 ? `<div class="st-wdl-seg st-wdl-seg--w" style="width:${wp.toFixed(2)}%" title="${RESULT_FULL.w}: ${w} (${pct(wp.toFixed(1))})"></div>` : ''}
+      ${d > 0 ? `<div class="st-wdl-seg st-wdl-seg--d" style="width:${dp.toFixed(2)}%" title="${RESULT_FULL.d}: ${d} (${pct(dp.toFixed(1))})"></div>` : ''}
+      ${l > 0 ? `<div class="st-wdl-seg st-wdl-seg--l" style="width:${lp.toFixed(2)}%" title="${RESULT_FULL.l}: ${l} (${pct(lp.toFixed(1))})"></div>` : ''}
     </div>
   `;
 }
@@ -551,41 +542,41 @@ function renderSummarySection(stats) {
 
   const section = document.createElement('section');
   section.className = 'st-summary-grid';
-  section.setAttribute('aria-label', 'Özet istatistikler');
+  section.setAttribute('aria-label', t('st.summaryAria'));
   section.innerHTML = `
     <div class="st-card">
-      <div class="st-card-label">Toplam oyun</div>
+      <div class="st-card-label">${t('st.total')}</div>
       <div class="st-card-value">${totalGames}</div>
-      <div class="st-card-sub">${totals.u > 0 ? `${totals.u} belirsiz sonuç` : 'Tüm oyunlar'}</div>
+      <div class="st-card-sub">${totals.u > 0 ? t('st.unknownResults', { n: totals.u }) : t('st.allGames')}</div>
     </div>
 
     <div class="st-card st-card-wide">
-      <div class="st-card-label">Galibiyet / Beraberlik / Mağlubiyet</div>
+      <div class="st-card-label">${t('st.wdl')}</div>
       <div class="st-wdl-row">
-        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--w"></span><strong>${totals.w}</strong> G</span>
-        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--d"></span><strong>${totals.d}</strong> B</span>
-        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--l"></span><strong>${totals.l}</strong> M</span>
-        <span class="st-card-sub" style="margin-left:auto">Galibiyet oranı: <strong style="color:var(--text)">${fmtPct(winRate)}</strong></span>
+        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--w"></span><strong>${totals.w}</strong> ${t('st.res.w')}</span>
+        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--d"></span><strong>${totals.d}</strong> ${t('st.res.d')}</span>
+        <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--l"></span><strong>${totals.l}</strong> ${t('st.res.l')}</span>
+        <span class="st-card-sub" style="margin-left:auto">${t('st.winRate')} <strong style="color:var(--text)">${fmtPct(winRate)}</strong></span>
       </div>
       ${createWdlBarHtml(totals.w, totals.d, totals.l)}
     </div>
 
     <div class="st-card">
-      <div class="st-card-label">Ortalama isabet</div>
+      <div class="st-card-label">${t('st.avgAcc')}</div>
       <div class="st-card-value st-card-value--accent">${fmtPct(avgAccuracy)}</div>
-      <div class="st-card-sub">${analysedCount > 0 ? `${analysedCount} analizli oyun` : 'Analiz gerekli'}</div>
+      <div class="st-card-sub">${analysedCount > 0 ? t('st.analysedGames', { n: analysedCount }) : t('st.needAnalysis')}</div>
     </div>
 
     <div class="st-card">
-      <div class="st-card-label">Analiz edilen oyun</div>
+      <div class="st-card-label">${t('st.analysedCount')}</div>
       <div class="st-card-value">${analysedCount}</div>
-      <div class="st-card-sub">Toplamın %${analysedPct}'i</div>
+      <div class="st-card-sub">${t('st.ofTotal', { p: analysedPct })}</div>
     </div>
 
     <div class="st-card">
-      <div class="st-card-label">Ortalama ACPL</div>
+      <div class="st-card-label">${t('st.avgAcpl')}</div>
       <div class="st-card-value">${fmtNum(avgAcpl)}</div>
-      <div class="st-card-sub">Ortalama santipiyon kaybı</div>
+      <div class="st-card-sub">${t('st.acplLong')}</div>
     </div>
   `;
   return section;
@@ -599,10 +590,10 @@ function renderAccuracyTrendSection(stats, tooltip, onOpenGame) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">İsabet trendi</h2>
+      <h2 class="st-section-title">${t('st.trend')}</h2>
       <div class="st-legend">
-        <span class="st-legend-item"><span class="st-legend-swatch st-legend-swatch--user"></span>Sen</span>
-        <span class="st-legend-item"><span class="st-legend-swatch st-legend-swatch--opp"></span>Rakip</span>
+        <span class="st-legend-item"><span class="st-legend-swatch st-legend-swatch--user"></span>${t('st.you')}</span>
+        <span class="st-legend-item"><span class="st-legend-swatch st-legend-swatch--opp"></span>${t('st.opp')}</span>
       </div>
     </div>
   `;
@@ -613,7 +604,7 @@ function renderAccuracyTrendSection(stats, tooltip, onOpenGame) {
   const points = valid.map((e) => {
     const opp = getOpponentName(e.game);
     const dateStr = formatGameDate(e.game);
-    const resLabel = RESULT_FULL[e.res] || 'Belirsiz';
+    const resLabel = RESULT_FULL[e.res];
     const userAccStr = fmtPct(e.userAcc);
     const oppAccStr = fmtPct(e.oppAcc);
     return {
@@ -621,13 +612,13 @@ function renderAccuracyTrendSection(stats, tooltip, onOpenGame) {
       userAcc: e.userAcc,
       oppAcc: e.oppAcc,
       xLabel: formatShortDate(e.game),
-      titleText: `${dateStr} — ${opp} (${resLabel}) | Sen: ${userAccStr} | Rakip: ${oppAccStr}`,
-      ariaText: `${dateStr}, ${opp}, ${resLabel}, isabet ${userAccStr}`,
+      titleText: `${dateStr} — ${opp} (${resLabel}) | ${t('st.you')}: ${userAccStr} | ${t('st.opp')}: ${oppAccStr}`,
+      ariaText: `${dateStr}, ${opp}, ${resLabel}, ${t('st.accWord')} ${userAccStr}`,
       tooltipHtml: `
         <div class="st-tooltip-title">${escapeHtml(opp)}</div>
         <div class="st-tooltip-row">${escapeHtml(dateStr)} · <strong>${escapeHtml(resLabel)}</strong></div>
-        <div class="st-tooltip-row">Sen: <strong>${userAccStr}</strong></div>
-        ${isFiniteNum(e.oppAcc) ? `<div class="st-tooltip-row">Rakip: <strong>${oppAccStr}</strong></div>` : ''}
+        <div class="st-tooltip-row">${t('st.you')}: <strong>${userAccStr}</strong></div>
+        ${isFiniteNum(e.oppAcc) ? `<div class="st-tooltip-row">${t('st.opp')}: <strong>${oppAccStr}</strong></div>` : ''}
       `,
     };
   });
@@ -649,10 +640,10 @@ function renderAccuracyTrendSection(stats, tooltip, onOpenGame) {
     yMin: 0,
     yMax: 100,
     yTicks: [0, 25, 50, 75, 100],
-    yFormatter: (v) => `%${v}`,
+    yFormatter: (v) => pct(v),
     onPointClick: onOpenGame,
     tooltip,
-    ariaLabel: 'Zaman içinde isabet oranı grafiği',
+    ariaLabel: t('st.trendAria'),
   });
 
   wrap.appendChild(svg);
@@ -680,7 +671,7 @@ function renderClassificationsSection(stats) {
         </div>
         <div class="st-class-nums">
           <strong>${count}</strong>
-          <span class="st-class-avg">(${perGame.toFixed(1)}/oyun)</span>
+          <span class="st-class-avg">(${perGame.toFixed(1)}${t('st.perGame')})</span>
         </div>
       </div>
     `;
@@ -690,8 +681,8 @@ function renderClassificationsSection(stats) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">Hamle sınıflandırma dağılımı</h2>
-      <span class="st-section-meta">${stats.analysedCount} analizli oyun</span>
+      <h2 class="st-section-title">${t('st.classes')}</h2>
+      <span class="st-section-meta">${t('st.analysedGames', { n: stats.analysedCount })}</span>
     </div>
     <div class="st-class-list">${rowsHtml}</div>
   `;
@@ -714,29 +705,29 @@ function renderColorSplitSection(stats) {
             <span class="st-piece-swatch st-piece-swatch--${colorKey}"></span>
             ${label}
           </span>
-          <span class="st-section-meta">${c.count} oyun</span>
+          <span class="st-section-meta">${t('st.games', { n: c.count })}</span>
         </div>
         ${createWdlBarHtml(c.w, c.d, c.l)}
         <div class="st-wdl-row" style="font-size:0.84rem">
-          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--w"></span>${c.w} G</span>
-          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--d"></span>${c.d} B</span>
-          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--l"></span>${c.l} M</span>
+          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--w"></span>${c.w} ${t('st.res.w')}</span>
+          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--d"></span>${c.d} ${t('st.res.d')}</span>
+          <span class="st-wdl-stat"><span class="st-wdl-dot st-wdl-dot--l"></span>${c.l} ${t('st.res.l')}</span>
         </div>
         <div class="st-color-metrics">
           <div class="st-mini-stat">
-            <span class="st-mini-label">Galibiyet</span>
+            <span class="st-mini-label">${t('st.win')}</span>
             <span class="st-mini-value">${fmtPct(winRate)}</span>
           </div>
           <div class="st-mini-stat">
-            <span class="st-mini-label">Skor</span>
+            <span class="st-mini-label">${t('st.score')}</span>
             <span class="st-mini-value">${fmtPct(scorePct)}</span>
           </div>
           <div class="st-mini-stat">
-            <span class="st-mini-label">Ort. isabet</span>
+            <span class="st-mini-label">${t('st.avgAccShort')}</span>
             <span class="st-mini-value" style="color:var(--accent)">${fmtPct(avgAcc)}</span>
           </div>
         </div>
-        ${isFiniteNum(avgAcpl) ? `<div class="st-card-sub">Ort. ACPL: <strong style="color:var(--text)">${fmtNum(avgAcpl)}</strong></div>` : ''}
+        ${isFiniteNum(avgAcpl) ? `<div class="st-card-sub">${t('st.avgAcplShort')} <strong style="color:var(--text)">${fmtNum(avgAcpl)}</strong></div>` : ''}
       </div>
     `;
   };
@@ -745,11 +736,11 @@ function renderColorSplitSection(stats) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">Beyaz vs Siyah</h2>
+      <h2 class="st-section-title">${t('st.whiteVsBlack')}</h2>
     </div>
     <div class="st-color-grid">
-      ${renderCard('w', 'Beyaz')}
-      ${renderCard('b', 'Siyah')}
+      ${renderCard('w', t('color.white'))}
+      ${renderCard('b', t('color.black'))}
     </div>
   `;
   return section;
@@ -759,7 +750,7 @@ function renderOpeningsSection(stats) {
   if (!stats.openings.length) return null;
 
   const rowsHtml = stats.openings.map((o) => {
-    const scoreText = isFiniteNum(o.scorePct) ? `%${o.scorePct.toFixed(0)}` : '—';
+    const scoreText = isFiniteNum(o.scorePct) ? pct(o.scorePct.toFixed(0)) : '—';
     const ecoHtml = o.eco ? `<span class="st-opening-eco">${escapeHtml(o.eco)}</span>` : '';
     return `
       <tr>
@@ -785,18 +776,18 @@ function renderOpeningsSection(stats) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">Açılışlar</h2>
-      <span class="st-section-meta">${stats.openings.length} farklı açılış</span>
+      <h2 class="st-section-title">${t('st.openings')}</h2>
+      <span class="st-section-meta">${t('st.openingsN', { n: stats.openings.length })}</span>
     </div>
     <div class="st-table-wrap">
       <table class="st-table">
         <thead>
           <tr>
-            <th>Açılış</th>
-            <th class="st-table-num">Oyun</th>
-            <th class="st-table-num">G / B / M</th>
-            <th>Skor %</th>
-            <th class="st-table-num">Ort. isabet</th>
+            <th>${t('st.opening')}</th>
+            <th class="st-table-num">${t('st.gamesCol')}</th>
+            <th class="st-table-num">${t('st.wdlShort')}</th>
+            <th>${t('st.scorePct')}</th>
+            <th class="st-table-num">${t('st.avgAccShort')}</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -825,7 +816,7 @@ function renderPhasesSection(stats) {
         <div class="st-phase-track">
           <div class="st-phase-fill" style="width:${pct.toFixed(1)}%;background:${barColor}"></div>
         </div>
-        <div class="st-phase-sub">${data.count > 0 ? `${data.count} hamle` : 'Veri yok'}</div>
+        <div class="st-phase-sub">${data.count > 0 ? t('st.movesN', { n: data.count }) : t('st.noData')}</div>
       </div>
     `;
   };
@@ -834,13 +825,13 @@ function renderPhasesSection(stats) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">Oyun evreleri</h2>
-      <span class="st-section-meta">Hamle başına ortalama isabet</span>
+      <h2 class="st-section-title">${t('st.phases')}</h2>
+      <span class="st-section-meta">${t('st.phasesMeta')}</span>
     </div>
     <div class="st-phase-grid">
-      ${renderPhase('Açılış', 'Hamle 1–10', opening)}
-      ${renderPhase('Oyun ortası', 'Hamle 11–30', middle)}
-      ${renderPhase('Oyun sonu', 'Hamle 31+', endgame)}
+      ${renderPhase(t('st.phaseOpening'), t('st.movesRange', { r: '1–10' }), opening)}
+      ${renderPhase(t('st.phaseMiddle'), t('st.movesRange', { r: '11–30' }), middle)}
+      ${renderPhase(t('st.phaseEnd'), t('st.movesRange', { r: '31+' }), endgame)}
     </div>
   `;
   return section;
@@ -853,8 +844,8 @@ function renderBestWorstSection(stats, onOpenGame) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">En iyi / en kötü oyunlar</h2>
-      <span class="st-section-meta">İsabet oranına göre</span>
+      <h2 class="st-section-title">${t('st.bestWorst')}</h2>
+      <span class="st-section-meta">${t('st.byAcc')}</span>
     </div>
   `;
 
@@ -880,7 +871,7 @@ function renderBestWorstSection(stats, onOpenGame) {
       btn.innerHTML = `
         <div class="st-game-info">
           <div class="st-game-top">
-            <span class="st-piece-swatch st-piece-swatch--${e.uc}" title="${e.uc === 'w' ? 'Beyaz' : 'Siyah'}"></span>
+            <span class="st-piece-swatch st-piece-swatch--${e.uc}" title="${e.uc === 'w' ? t('color.white') : t('color.black')}"></span>
             <span class="st-game-opp">${escapeHtml(opp)}</span>
           </div>
           <div class="st-game-sub">${escapeHtml(op.name)} · ${escapeHtml(dateStr)}</div>
@@ -898,9 +889,9 @@ function renderBestWorstSection(stats, onOpenGame) {
     return col;
   };
 
-  grid.appendChild(buildCol('En iyi oyunlar', stats.bestGames));
+  grid.appendChild(buildCol(t('st.best'), stats.bestGames));
   if (stats.worstGames.length) {
-    grid.appendChild(buildCol('En kötü oyunlar', stats.worstGames));
+    grid.appendChild(buildCol(t('st.worst'), stats.worstGames));
   } else {
     grid.style.gridTemplateColumns = '1fr';
   }
@@ -933,12 +924,12 @@ function renderRatingSection(stats, tooltip, onOpenGame) {
   section.className = 'st-section';
   section.innerHTML = `
     <div class="st-section-head">
-      <h2 class="st-section-title">Puan (Elo) grafiği</h2>
+      <h2 class="st-section-title">${t('st.rating')}</h2>
       <div class="st-rating-stats">
-        <span>Son: <strong>${latest}</strong></span>
-        <span>Zirve: <strong>${peak}</strong></span>
-        <span>En düşük: <strong>${low}</strong></span>
-        <span>Değişim: <strong class="${deltaClass}">${deltaText}</strong></span>
+        <span>${t('st.latest')} <strong>${latest}</strong></span>
+        <span>${t('st.peak')} <strong>${peak}</strong></span>
+        <span>${t('st.low')} <strong>${low}</strong></span>
+        <span>${t('st.change')} <strong class="${deltaClass}">${deltaText}</strong></span>
       </div>
     </div>
   `;
@@ -949,7 +940,7 @@ function renderRatingSection(stats, tooltip, onOpenGame) {
   const points = stats.rated.map((r, idx) => {
     const opp = getOpponentName(r.game);
     const dateStr = formatGameDate(r.game);
-    const resLabel = RESULT_FULL[r.res] || 'Belirsiz';
+    const resLabel = RESULT_FULL[r.res];
     const diff = idx > 0 ? r.elo - stats.rated[idx - 1].elo : null;
     const diffStr = diff === null ? '' : diff > 0 ? ` (+${diff})` : diff < 0 ? ` (${diff})` : ' (0)';
     return {
@@ -982,7 +973,7 @@ function renderRatingSection(stats, tooltip, onOpenGame) {
     yFormatter: (v) => String(v),
     onPointClick: onOpenGame,
     tooltip,
-    ariaLabel: 'Zaman içinde Elo puanı grafiği',
+    ariaLabel: t('st.ratingAria'),
   });
 
   wrap.appendChild(svg);
@@ -1013,8 +1004,8 @@ export function renderStats(container, games, { onOpenGame } = {}) {
   const header = document.createElement('header');
   header.className = 'st-header';
   header.innerHTML = `
-    <h1 class="st-title">İstatistikler</h1>
-    <p class="st-subtitle">Tüm oyunların performans özeti</p>
+    <h1 class="st-title">${t('st.title')}</h1>
+    <p class="st-subtitle">${t('st.subtitle')}</p>
   `;
   root.appendChild(header);
 
@@ -1024,8 +1015,8 @@ export function renderStats(container, games, { onOpenGame } = {}) {
     empty.className = 'st-empty';
     empty.innerHTML = `
       <div class="st-empty-icon" aria-hidden="true">📊</div>
-      <h2 class="st-empty-title">Henüz kayıtlı oyun yok</h2>
-      <p class="st-empty-text">İstatistiklerini görmek için oyunlarını içe aktar ve analiz et.</p>
+      <h2 class="st-empty-title">${t('st.emptyTitle')}</h2>
+      <p class="st-empty-text">${t('st.emptyText')}</p>
     `;
     root.appendChild(empty);
     container.appendChild(root);
@@ -1045,7 +1036,7 @@ export function renderStats(container, games, { onOpenGame } = {}) {
     hint.className = 'st-hint';
     hint.innerHTML = `
       <span class="st-hint-icon" aria-hidden="true">i</span>
-      <span>İsabet istatistikleri için oyunlarını analiz et</span>
+      <span>${t('st.hint')}</span>
     `;
     root.appendChild(hint);
   }

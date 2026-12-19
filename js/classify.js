@@ -1,17 +1,22 @@
 // Pure chess move classification and accuracy helpers (no DOM, no imports).
 
+import { t } from './i18n.js';
+
+// label, seçili dile göre i18n.js'ten okunur
+const cls = (key, symbol, color) => ({ key, symbol, color, get label() { return t('class.' + key); } });
+
 export const CLASSES = [
-  { key: 'brilliant',  label: 'Muhteşem',   symbol: '!!', color: '#a855f7' },
-  { key: 'great',      label: 'Harika',     symbol: '!',  color: '#3b82f6' },
-  { key: 'best',       label: 'En İyi',     symbol: '✔',  color: '#10b981' },
-  { key: 'excellent',  label: 'Mükemmel',   symbol: '✓',  color: '#34d399' },
-  { key: 'good',       label: 'İyi',        symbol: '+',  color: '#7fa38a' },
-  { key: 'book',       label: 'Kitap',      symbol: '≡',  color: '#d4a373' },
-  { key: 'inaccuracy', label: 'Yanlışlık',  symbol: '?!', color: '#eab308' },
-  { key: 'mistake',    label: 'Hata',       symbol: '?',  color: '#f97316' },
-  { key: 'miss',       label: 'Kaçırılan',  symbol: '×',  color: '#ec4899' },
-  { key: 'blunder',    label: 'Büyük Hata', symbol: '??', color: '#ef4444' },
-  { key: 'forced',     label: 'Zorunlu',    symbol: '□',  color: '#94a3b8' },
+  cls('brilliant', '!!', '#a855f7'),
+  cls('great', '!', '#3b82f6'),
+  cls('best', '✔', '#10b981'),
+  cls('excellent', '✓', '#34d399'),
+  cls('good', '+', '#7fa38a'),
+  cls('book', '≡', '#d4a373'),
+  cls('inaccuracy', '?!', '#eab308'),
+  cls('mistake', '?', '#f97316'),
+  cls('miss', '×', '#ec4899'),
+  cls('blunder', '??', '#ef4444'),
+  cls('forced', '□', '#94a3b8'),
 ];
 
 export const CLASS_MAP = Object.fromEntries(CLASSES.map((c) => [c.key, c]));
