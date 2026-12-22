@@ -37,6 +37,7 @@ const DICT = {
 
     'lib.title': 'Oyunlarım', 'lib.subEmpty': 'Oyunlarını yükle, analiz et, geliş.', 'lib.emptyTitle': 'Henüz oyun yok',
     'lib.emptyText': "Bir oyunun PGN'ini yapıştırarak ya da chess.com / lichess hesabından çekerek başla; istersen tanınmış örnek oyunlarla dene.",
+    'video.watch': 'Videoyu izle', 'video.title': '22 saniyede Rxd4!!',
     'lib.samples': '✨ Örnek oyunları yükle', 'lib.sub': '{n} oyun · {a} analiz edildi', 'lib.analyzeAll': '⚡ Tümünü analiz et',
     'lib.search': 'Oyuncu, açılış, etkinlik ara…',
     'f.all': 'Tümü', 'f.analysed': 'Analiz edilmiş', 'f.pending': 'Analiz bekleyen', 'f.W': 'Galibiyetler', 'f.L': 'Mağlubiyetler',
@@ -133,6 +134,7 @@ const DICT = {
 
     'lib.title': 'My Games', 'lib.subEmpty': 'Import your games, analyze them, improve.', 'lib.emptyTitle': 'No games yet',
     'lib.emptyText': "Start by pasting a game's PGN or importing from your chess.com / lichess account — or try famous sample games.",
+    'video.watch': 'Watch the video', 'video.title': 'Rxd4!! in 22 seconds',
     'lib.samples': '✨ Load sample games', 'lib.sub': '{n} games · {a} analyzed', 'lib.analyzeAll': '⚡ Analyze all',
     'lib.search': 'Search players, openings, events…',
     'f.all': 'All', 'f.analysed': 'Analyzed', 'f.pending': 'Not analyzed', 'f.W': 'Wins', 'f.L': 'Losses',

@@ -8,6 +8,10 @@ Stockfish 19 · brilliant `!!` & great `!` moves · notes · statistics · Engli
 
 ### [▶ Try it now / Hemen dene — halitbarut.com.tr/rxd4](https://halitbarut.com.tr/rxd4/)
 
+<a href="https://halitbarut.com.tr/rxd4/assets/intro.mp4"><img src="docs/intro-play.jpg" alt="Play the 22-second Rxd4!! video / 22 saniyelik tanıtım videosunu oynat" width="900"></a>
+
+**[▶ Watch the 22-second video / 22 saniyelik videoyu izle](https://halitbarut.com.tr/rxd4/assets/intro.mp4)**
+
 <img src="docs/demo.gif" alt="Stepping through Morphy's Opera Game in Rxd4!!: brilliant-move badges, evaluation bar and move list" width="900">
 
 **[English](#english) · [Türkçe](#türkçe)**

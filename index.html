@@ -46,6 +46,7 @@
     </nav>
     <div class="topbar-actions">
       <button class="btn btn-primary" id="btn-import" data-i18n="btn.addGame">＋ Add Game</button>
+      <button class="btn btn-icon" id="btn-video" data-i18n-title="video.watch" title="Watch the video" aria-label="Watch the video">▶</button>
       <button class="btn btn-icon btn-lang" id="btn-lang" data-i18n="lang.toggle" data-i18n-title="lang.toggleTitle">TR</button>
       <button class="btn btn-icon" id="btn-settings" data-i18n-title="btn.settings" title="Settings" aria-label="Settings">⚙</button>
     </div>
@@ -95,6 +96,17 @@
       <div class="dialog-actions">
         <button class="btn" value="cancel" formnovalidate data-i18n="btn.cancel"></button>
         <button class="btn btn-primary" id="import-submit" value="ok" data-i18n="imp.submit"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Tanıtım videosu / Intro video (yalnızca açılınca yüklenir) -->
+  <dialog id="dlg-video" class="dialog dialog-video">
+    <form method="dialog" class="dialog-body">
+      <h2 data-i18n="video.title"></h2>
+      <video id="intro-video" controls playsinline preload="none" poster="assets/intro.jpg" src="assets/intro.mp4"></video>
+      <div class="dialog-actions">
+        <button class="btn" value="cancel" data-i18n="btn.close"></button>
       </div>
     </form>
   </dialog>

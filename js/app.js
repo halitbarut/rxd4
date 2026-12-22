@@ -205,6 +205,18 @@ function setupImportDialog() {
   };
 }
 
+// ------------------------------------------------------------------ tanıtım videosu
+function openVideo() {
+  const v = $('#intro-video');
+  $('#dlg-video').showModal();
+  v.currentTime = 0;
+  v.play().catch(() => { /* otomatik oynatma engellendiyse kullanıcı oynat düğmesine basar */ });
+}
+function setupVideo() {
+  $('#btn-video').onclick = openVideo;
+  $('#dlg-video').addEventListener('close', () => $('#intro-video').pause());
+}
+
 function setupSettings() {
   const dlg = $('#dlg-settings');
   $('#btn-settings').onclick = () => {
@@ -352,13 +364,15 @@ function renderLibrary() {
         <div class="big">♟️</div>
         <h2>${t('lib.emptyTitle')}</h2>
         <p>${t('lib.emptyText')}</p>
-        <div class="row gap" style="justify-content:center">
+        <div class="row gap wrap" style="justify-content:center">
           <button class="btn btn-primary" id="e-import">${t('btn.addGame')}</button>
           <button class="btn" id="e-samples">${t('lib.samples')}</button>
+          <button class="btn" id="e-video">▶ ${t('video.watch')}</button>
         </div>
       </div>`;
     $('#e-import').onclick = () => $('#btn-import').click();
     $('#e-samples').onclick = loadSamples;
+    $('#e-video').onclick = openVideo;
     return null;
   }
   const analysed = games.filter(g => g.analysis).length;
@@ -1008,7 +1022,7 @@ function renderAnalysis(id, params) {
     if (r?.id === id) {
       const bar = $('#prog-bar'), txt = $('#prog-txt');
       if (bar) bar.style.width = (100 * r.done / r.total) + '%';
-      if (txt) txt.textContent = `${r.done} / ${r.total} konum`;
+      if (txt) txt.textContent = t('an.positions', { d: r.done, t: r.total });
       else renderSide();
     }
   };
@@ -1042,6 +1056,7 @@ function switchLang(l) {
   $('#btn-lang').onclick = () => switchLang(getLang() === 'tr' ? 'en' : 'tr');
   setupImportDialog();
   setupSettings();
+  setupVideo();
   await store.loadAll();
   window.addEventListener('hashchange', route);
   route();
